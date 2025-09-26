@@ -25,3 +25,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# Python Dependencies (Add this section)
+/backend/venv/
+/backend/__pycache__/
+*.pyc
+
+# Next.js and frontend dependencies (already covered, but explicitly list node_modules)
+/frontend/node_modules
