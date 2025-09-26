@@ -1,0 +1,56 @@
+# Docker Compose configuration for Zero-Knowledge Password Vault
+# This sets up PostgreSQL database and Adminer for database management
+version: '3.8'
+
+services:
+  # PostgreSQL database - stores encrypted vault data only
+  postgres:
+    image: postgres:15-alpine
+    container_name: zk_vault_postgres
+    environment:
+      # Database credentials - change these for production
+      POSTGRES_DB: zk_vault
+      POSTGRES_USER: vault_user
+      POSTGRES_PASSWORD: vault_password_dev
+      # Enable logging for development
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    ports:
+      - "5433:5432"
+    volumes:
+      # Persist database data between container restarts
+      - postgres_data:/var/lib/postgresql/data
+      # Custom initialization scripts
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - vault_network
+    # Health check to ensure database is ready
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vault_user -d zk_vault"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Adminer - Web-based database administration tool
+  adminer:
+    image: adminer:4.8.1
+    container_name: zk_vault_adminer
+    ports:
+      - "8081:8080"
+    networks:
+      - vault_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Default to PostgreSQL
+      ADMINER_DEFAULT_SERVER: postgres
+
+volumes:
+  # Named volume for PostgreSQL data persistence
+  postgres_data:
+    driver: local
+
+networks:
+  # Isolated network for vault services
+  vault_network:
+    driver: bridge
